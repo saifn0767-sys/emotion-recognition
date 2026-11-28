@@ -32,6 +32,35 @@ st.set_page_config(
     page_title='Facial Emotion System', page_icon='🙂', layout='wide'
 )
 
+RESPONSIVE_CSS = """
+<style>
+.block-container { max-width: 100%; padding-left: 1rem; padding-right: 1rem; }
+img, video, canvas { max-width: 100% !important; height: auto !important; }
+[data-testid="stHorizontalBlock"] { flex-wrap: wrap; }
+[data-testid="stDataFrame"] { max-width: 100%; overflow-x: auto; }
+@media (max-width: 768px) {
+  .block-container { padding: 0.75rem 0.75rem 2rem 0.75rem; }
+  h1 { font-size: 1.6rem !important; line-height: 1.25 !important; }
+  h2, h3 { font-size: 1.25rem !important; }
+  [data-testid="stHorizontalBlock"] > div { flex: 1 1 100% !important; min-width: 0 !important; }
+  button, [data-testid="stBaseButton"] { width: 100%; min-height: 44px; }
+  [data-testid="stMetric"] { min-width: 0; }
+  [data-testid="stRadio"] label { min-height: 44px; }
+}
+@media (max-width: 480px) {
+  .block-container { padding-left: 0.5rem; padding-right: 0.5rem; }
+  h1 { font-size: 1.4rem !important; }
+}
+</style>
+"""
+
+
+def _inject_responsive_css():
+  st.markdown(RESPONSIVE_CSS, unsafe_allow_html=True)
+
+
+_inject_responsive_css()
+
 
 def _secret(key):
   try:
@@ -40,16 +69,14 @@ def _secret(key):
     value = None
   return value or os.environ.get(key)
 
-
 def parse_turn_urls(raw):
   """Accepts a clean comma list or text pasted from the provider
 
   (e.g. 'urls: "turn:host:80", urls: "turns:host:443?transport=tcp"').
   Keeps only turn:/turns: URLs (STUN is added separately) and removes duplicates.
   """
-  found = re.findall(r'turns?:[^\s"\',\]\[]+', str(raw or ''))
+  found = re.findall(r'turns?:[^\s"\'\,\]\[]+', str(raw or ''))
   return list(dict.fromkeys(found))
-
 
 def get_rtc_configuration():
   """STUN always. Adds a TURN relay when TURN_URL / TURN_USERNAME / TURN_CREDENTIAL
@@ -68,7 +95,6 @@ def get_rtc_configuration():
     if str(_secret('TURN_FORCE_RELAY')).lower() in ('1', 'true', 'yes'):
       config['iceTransportPolicy'] = 'relay'
   return config
-
 
 def turn_status():
   urls = parse_turn_urls(_secret('TURN_URL'))
@@ -128,7 +154,6 @@ except Exception as exc:
       ' in README.'
   )
   st.stop()
-
 
 def predict_from_bytes(data):
   """Decode an uploaded/captured photo and classify it. Returns (annotated_rgb, label, probs) or None."""
@@ -322,7 +347,8 @@ if page == 'Photo Capture':
                 for k, v in sorted(
                     probs.items(), key=lambda x: x[1], reverse=True
                 )
-            }
+            },
+            use_container_width=True,
         )
         digest = hashlib.md5(data).hexdigest()
         if st.session_state.get('last_photo') != digest:
@@ -336,7 +362,7 @@ if page == 'Photo Capture':
 
 elif page == 'Live Recognition':
   st.markdown('### Live camera')
-  col_video, col_result = st.columns([1.65, 1])
+  col_video, col_result = st.columns([1.65, 1], gap='medium')
   with col_video:
     webrtc_streamer(
         key='emotion-live-camera',
@@ -344,9 +370,9 @@ elif page == 'Live Recognition':
         video_processor_factory=EmotionVideoProcessor,
         media_stream_constraints={
             'video': {
-                'width': {'ideal': 640},
-                'height': {'ideal': 480},
-                'frameRate': {'ideal': 15},
+                'width': {'ideal': 480},
+                'height': {'ideal': 360},
+                'frameRate': {'ideal': 12},
             },
             'audio': False,
         },
@@ -373,7 +399,8 @@ elif page == 'Live Recognition':
                 for k, v in sorted(
                     probs.items(), key=lambda x: x[1], reverse=True
                 )
-            }
+            },
+            use_container_width=True,
         )
     else:
       st.info('Start the camera and position your face in view.')
