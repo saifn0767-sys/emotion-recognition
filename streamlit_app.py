@@ -121,6 +121,35 @@ def load_assets():
 
 initialize_db()
 
+# Numeric training labels: 0=anger, 1=contempt, 2=disgust, 3=fear,
+# 4=happy, 5=sad, 6=surprise. String labels from older models are
+# accepted unchanged, so both model versions work in the app/dashboard.
+LABEL_NAMES = {
+    0: 'anger',
+    1: 'contempt',
+    2: 'disgust',
+    3: 'fear',
+    4: 'happy',
+    5: 'sad',
+    6: 'surprise',
+}
+
+
+def normalize_label(label):
+  """Return the emotion name for a numeric or string model label."""
+  if isinstance(label, str):
+    text = label.strip().lower()
+    if text == 'sadness':
+      return 'sad'
+    if text.lstrip('-').isdigit():
+      return LABEL_NAMES.get(int(text), text)
+    return text
+  try:
+    return LABEL_NAMES.get(int(label), str(label))
+  except (TypeError, ValueError):
+    return str(label)
+
+
 
 # Shared, thread-safe data exchanged between WebRTC frame callback and Streamlit UI.
 class SharedState:
@@ -164,7 +193,7 @@ def predict_from_bytes(data):
   if features is None:
     return image[:, :, ::-1], None, {}
   raw_prob = model.predict_proba(features)[0]
-  classes = [str(c) for c in model.classes_]
+  classes = [normalize_label(c) for c in model.classes_]
   probs = {c: float(p) for c, p in zip(classes, raw_prob)}
   label = max(probs, key=probs.get)
   display = image.copy()
@@ -221,7 +250,7 @@ class EmotionVideoProcessor(VideoProcessorBase):
       else:
         # حساب الاحتمالات الخام للإطار الحالي
         raw_prob = self.model.predict_proba(features)[0]
-        classes = [str(x) for x in self.model.classes_]
+        classes = [normalize_label(x) for x in self.model.classes_]
         current_probs = {c: float(p) for c, p in zip(classes, raw_prob)}
 
         # إضافة الاحتمالات الحالية للطابور
