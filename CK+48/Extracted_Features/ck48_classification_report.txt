@@ -1,0 +1,32 @@
+CK+ 5-Fold Subject-Independent Evaluation
+
+Overall OOF Metrics
+accuracy: 0.9246
+balanced_accuracy: 0.8970
+macro_precision: 0.9027
+macro_recall: 0.8970
+macro_f1: 0.8974
+weighted_f1: 0.9240
+
+Fold Mean ± Standard Deviation
+accuracy: 0.9244 ± 0.0175
+balanced_accuracy: 0.9018 ± 0.0222
+macro_precision: 0.9045 ± 0.0230
+macro_recall: 0.9018 ± 0.0222
+macro_f1: 0.8987 ± 0.0225
+weighted_f1: 0.9241 ± 0.0179
+
+Classification Report
+              precision    recall  f1-score   support
+
+       anger       0.86      0.84      0.85       135
+    contempt       0.76      0.89      0.82        54
+     disgust       0.93      0.96      0.94       177
+        fear       0.95      0.75      0.84        75
+       happy       0.96      0.99      0.97       207
+         sad       0.88      0.89      0.89        84
+    surprise       0.97      0.97      0.97       249
+
+    accuracy                           0.92       981
+   macro avg       0.90      0.90      0.90       981
+weighted avg       0.93      0.92      0.92       981
