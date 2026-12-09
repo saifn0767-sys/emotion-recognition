@@ -29,7 +29,7 @@ PREDICTOR_FILE = ROOT / 'shape_predictor_68_face_landmarks.dat'
 
 
 st.set_page_config(
-    page_title='Facial Emotion System', page_icon='🙂', layout='wide'
+    page_title='Facial Emotion System', page_icon='./CK+48/happy/S056_004_00000020.png', layout='wide'
 )
 
 RESPONSIVE_CSS = """
