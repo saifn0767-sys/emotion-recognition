@@ -29,132 +29,121 @@ PREDICTOR_FILE = ROOT / 'shape_predictor_68_face_landmarks.dat'
 
 
 st.set_page_config(
-    page_title='Facial Emotion Recognition', page_icon='🎭', layout='wide',
-    initial_sidebar_state='expanded'
+    page_title='Facial Emotion Recognition', layout='wide',
+    initial_sidebar_state='expanded',
 )
 
 APP_CSS = """
 <style>
-:root {
-  --brand: #6c5ce7;
-  --brand-2: #00b8a9;
-  --ink: #1e2433;
-  --muted: #6b7280;
-  --card: rgba(255, 255, 255, 0.72);
-  --border: rgba(108, 92, 231, 0.16);
-}
-@media (prefers-color-scheme: dark) {
-  :root { --ink: #eef0ff; --muted: #a7adc4; --card: rgba(30, 34, 54, 0.72);
-          --border: rgba(150, 140, 255, 0.25); }
-}
-.stApp {
-  background:
-    radial-gradient(900px 420px at 85% -10%, rgba(108,92,231,.20), transparent 60%),
-    radial-gradient(800px 400px at -10% 10%, rgba(0,184,169,.16), transparent 55%);
-}
-.block-container { max-width: 1180px; padding-top: 1.2rem; }
-img, video, canvas { max-width: 100% !important; height: auto !important;
-                     border-radius: 16px; }
-[data-testid="stHorizontalBlock"] { flex-wrap: wrap; }
-[data-testid="stDataFrame"] { max-width: 100%; overflow-x: auto;
-  border: 1px solid var(--border); border-radius: 14px; }
-
-/* Hero header */
-.hero {
-  background: linear-gradient(120deg, #6c5ce7 0%, #4834d4 55%, #00b8a9 130%);
-  color: #fff; border-radius: 22px; padding: 1.6rem 1.8rem 1.35rem;
-  box-shadow: 0 14px 34px rgba(72, 52, 212, .28); margin-bottom: 1.1rem;
-}
-.hero h1 { margin: 0; font-size: 2rem; line-height: 1.2; letter-spacing: .2px; }
-.hero p { margin: .45rem 0 0; opacity: .92; font-size: .98rem; }
-.hero .chips { margin-top: .85rem; display: flex; flex-wrap: wrap; gap: .45rem; }
-.hero .chip { background: rgba(255,255,255,.18); border: 1px solid rgba(255,255,255,.35);
-  padding: .22rem .7rem; border-radius: 999px; font-size: .8rem; }
-
-/* Section titles */
-.section-title { font-size: 1.35rem; font-weight: 700; color: var(--ink);
-  margin: .4rem 0 .2rem; }
-.section-sub { color: var(--muted); font-size: .92rem; margin-bottom: .8rem; }
-
-/* Prediction card + probability bars */
-.pred-card { background: var(--card); border: 1px solid var(--border);
-  border-radius: 18px; padding: 1.1rem 1.2rem; backdrop-filter: blur(6px);
-  box-shadow: 0 8px 24px rgba(30, 36, 51, .07); margin-bottom: .9rem; }
-.pred-emoji { font-size: 2.6rem; line-height: 1; }
-.pred-label { font-size: 1.7rem; font-weight: 800; color: var(--ink);
-  text-transform: capitalize; }
-.pred-conf { color: var(--muted); font-size: .95rem; }
-.prob-row { display: grid; grid-template-columns: 92px 1fr 52px; align-items: center;
-  gap: .6rem; margin: .34rem 0; font-size: .9rem; color: var(--ink); }
-.prob-name { text-transform: capitalize; }
-.prob-track { background: rgba(120, 125, 160, .18); border-radius: 999px;
-  height: 12px; overflow: hidden; }
-.prob-fill { height: 100%; border-radius: 999px; }
-.prob-val { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
-
-/* Metrics, buttons, inputs */
-[data-testid="stMetric"] { background: var(--card); border: 1px solid var(--border);
-  border-radius: 16px; padding: .85rem 1rem; }
-[data-testid="stMetricValue"] { font-weight: 800; }
-.stButton > button, [data-testid="stBaseButton"] {
-  border-radius: 12px; font-weight: 600; }
-[data-testid="stFileUploader"], [data-testid="stCameraInput"] {
-  border: 1.5px dashed var(--border); border-radius: 16px; padding: .4rem; }
-
-/* Sidebar */
-[data-testid="stSidebar"] { border-right: 1px solid var(--border); }
-[data-testid="stSidebar"] [data-testid="stRadio"] label {
-  border: 1px solid var(--border); border-radius: 12px;
-  padding: .45rem .7rem; margin-bottom: .4rem; background: var(--card); }
-.side-note { color: var(--muted); font-size: .82rem; line-height: 1.5; }
-.footer-note { color: var(--muted); font-size: .85rem; text-align: center;
-  margin-top: 1.4rem; }
-
-
-/* --- High-quality polish --- */
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap');
 html, body, [class*="css"] { font-family: 'Inter', system-ui, sans-serif; }
-@keyframes fadeUp { from { opacity: 0; transform: translateY(8px); }
-                    to { opacity: 1; transform: none; } }
-@keyframes heroShift { 0% { background-position: 0% 50%; }
-                       50% { background-position: 100% 50%; }
-                       100% { background-position: 0% 50%; } }
-.hero { background-size: 180% 180%; animation: heroShift 14s ease infinite, fadeUp .5s ease both; }
-.pred-card, [data-testid="stMetric"] { animation: fadeUp .45s ease both;
-  transition: transform .18s ease, box-shadow .18s ease; }
-.pred-card:hover, [data-testid="stMetric"]:hover { transform: translateY(-2px);
-  box-shadow: 0 14px 30px rgba(72, 52, 212, .14); }
-.prob-fill { transition: width .5s ease; }
-[data-testid="stExpander"] { border: 1px solid var(--border) !important;
-  border-radius: 16px !important; background: var(--card); }
-[data-testid="stExpander"] summary { font-weight: 700; }
-.stDownloadButton > button { background: linear-gradient(120deg, #6c5ce7, #00b8a9);
-  color: #fff !important; border: none; padding: .55rem 1.2rem;
-  box-shadow: 0 8px 20px rgba(72, 52, 212, .25); }
-.stDownloadButton > button:hover { filter: brightness(1.07); }
-[data-testid="stSlider"] [role="slider"] { background: var(--brand) !important; }
-h2, h3 { letter-spacing: .1px; }
-.empty-state { border: 1.5px dashed var(--border); border-radius: 18px;
-  padding: 1.6rem 1.2rem; text-align: center; color: var(--muted);
-  background: var(--card); animation: fadeUp .45s ease both; }
-.empty-state .big { font-size: 2.2rem; margin-bottom: .4rem; }
+.stApp {
+  background: linear-gradient(150deg, #141033 0%, #2e1a6e 48%, #0a5c66 100%);
+  background-attachment: fixed; color: #ffffff;
+}
+.block-container { max-width: 1220px; padding-top: 1.4rem; }
+img, video, canvas { max-width: 100% !important; height: auto !important;
+                     border-radius: 14px; }
+[data-testid="stHorizontalBlock"] { flex-wrap: wrap; }
+[data-testid="stDataFrame"] { max-width: 100%; overflow-x: auto;
+  border: 1px solid rgba(255,255,255,.2); border-radius: 14px; }
+[data-testid="stMarkdownContainer"], [data-testid="stCaptionContainer"],
+label, .stRadio label, .stSelectbox label { color: #ffffff !important; }
+[data-testid="stCaptionContainer"] { opacity: .75; }
+
+/* Header */
+.eyebrow { font-size: .68rem; font-weight: 800; letter-spacing: 2.2px;
+  color: #7ef0d4; }
+.app-title { font-size: 1.75rem; font-weight: 800; line-height: 1.15;
+  margin-top: .35rem; }
+.app-sub { font-size: .85rem; opacity: .8; margin-top: .3rem; }
+.chips { display: flex; gap: .45rem; flex-wrap: wrap; margin-top: .8rem; }
+.chip { background: rgba(255,255,255,.13); border: 1px solid rgba(255,255,255,.28);
+  padding: .28rem .75rem; border-radius: 999px; font-size: .72rem; font-weight: 700; }
+.header-rule { border-bottom: 1px solid rgba(255,255,255,.18);
+  padding-bottom: 1.1rem; margin-bottom: 1.2rem; }
+
+/* Glass cards and sections */
+.glass { background: rgba(255,255,255,.09);
+  border: 1px solid rgba(255,255,255,.2); border-radius: 17px;
+  padding: 1.15rem 1.25rem; backdrop-filter: blur(8px); }
+.section-kicker { font-size: .68rem; font-weight: 800; letter-spacing: 1.8px;
+  opacity: .75; }
+.section-title { font-size: 1.25rem; font-weight: 800; margin-top: .3rem; }
+.section-sub { font-size: .85rem; opacity: .78; line-height: 1.55;
+  margin: .35rem 0 .9rem; }
+
+/* Prediction card */
+.pred-head { display: flex; justify-content: space-between; align-items: center; }
+.badge { font-size: .68rem; background: rgba(126,240,212,.16);
+  border: 1px solid rgba(126,240,212,.45); color: #7ef0d4; font-weight: 800;
+  padding: .22rem .65rem; border-radius: 999px; }
+.pred-main { display: flex; align-items: center; gap: 1rem; margin-top: 1rem; }
+.pred-label { font-size: 1.8rem; font-weight: 800; line-height: 1.1;
+  text-transform: capitalize; }
+.pred-conf { font-size: .78rem; opacity: .8; margin-top: .25rem; }
+.prob-list { border-top: 1px solid rgba(255,255,255,.16);
+  margin-top: 1rem; padding-top: .8rem; }
+.prob-row { display: grid; grid-template-columns: 82px 1fr 48px;
+  align-items: center; gap: .6rem; margin: .42rem 0; font-size: .85rem; }
+.prob-name { text-transform: capitalize; }
+.prob-track { background: rgba(255,255,255,.17); border-radius: 999px;
+  height: 8px; overflow: hidden; }
+.prob-fill { height: 100%; border-radius: 999px; }
+.prob-val { text-align: right; font-variant-numeric: tabular-nums; }
+.pred-note { font-size: .78rem; opacity: .75; margin-top: .9rem; }
+
+/* Empty state */
+.empty-state { background: rgba(8,6,28,.45);
+  border: 1.5px dashed rgba(255,255,255,.32); border-radius: 15px;
+  padding: 1.6rem 1rem; text-align: center; }
+.empty-state .hint { font-size: .85rem; opacity: .85; margin-top: .6rem; }
+
+/* Widgets on dark glass */
+[data-testid="stMetric"] { background: rgba(255,255,255,.09);
+  border: 1px solid rgba(255,255,255,.2); border-radius: 15px;
+  padding: .85rem 1rem; }
+[data-testid="stMetricValue"], [data-testid="stMetricLabel"] {
+  color: #ffffff !important; }
+.stButton > button, [data-testid="stBaseButton"],
+.stDownloadButton > button {
+  background: #ffffff !important; color: #241457 !important; border: none;
+  border-radius: 11px; font-weight: 800; }
+[data-testid="stFileUploader"], [data-testid="stCameraInput"] {
+  border: 1.5px dashed rgba(255,255,255,.32); border-radius: 15px;
+  padding: .5rem; background: rgba(8,6,28,.35); }
+[data-testid="stExpander"] { border: 1px solid rgba(255,255,255,.2) !important;
+  border-radius: 15px !important; background: rgba(255,255,255,.07); }
+[data-testid="stSidebar"] { background: rgba(16,10,44,.72);
+  border-right: 1px solid rgba(255,255,255,.16); }
+[data-testid="stSidebar"] [data-testid="stRadio"] label {
+  border: 1px solid rgba(255,255,255,.2); border-radius: 11px;
+  padding: .55rem .8rem; margin-bottom: .45rem; }
+.side-brand { display: flex; align-items: center; gap: .65rem;
+  margin-bottom: 1.1rem; }
+.side-name { font-weight: 800; letter-spacing: .2px; }
+.side-sub { font-size: .62rem; letter-spacing: 1.6px; opacity: .72; }
+.side-note { border-top: 1px solid rgba(255,255,255,.16); padding-top: .8rem;
+  font-size: .72rem; opacity: .72; line-height: 1.8; }
+.footer-note { text-align: center; font-size: .78rem; opacity: .66;
+  margin-top: 1.3rem; }
 ::-webkit-scrollbar { width: 10px; height: 10px; }
-::-webkit-scrollbar-thumb { background: rgba(108,92,231,.35); border-radius: 999px; }
+::-webkit-scrollbar-thumb { background: rgba(255,255,255,.3);
+  border-radius: 999px; }
 
 @media (max-width: 768px) {
-  .block-container { padding: 0.75rem 0.75rem 2rem 0.75rem; }
-  .hero { padding: 1.15rem 1.1rem 1rem; border-radius: 18px; }
-  .hero h1 { font-size: 1.45rem; }
-  [data-testid="stHorizontalBlock"] > div { flex: 1 1 100% !important; min-width: 0 !important; }
+  .block-container { padding: 0.85rem 0.8rem 2rem 0.8rem; }
+  .app-title { font-size: 1.4rem; }
+  [data-testid="stHorizontalBlock"] > div { flex: 1 1 100% !important;
+    min-width: 0 !important; }
   button, [data-testid="stBaseButton"] { width: 100%; min-height: 44px; }
   [data-testid="stMetric"] { min-width: 0; }
   [data-testid="stRadio"] label { min-height: 44px; }
-  .prob-row { grid-template-columns: 78px 1fr 48px; }
+  .prob-row { grid-template-columns: 72px 1fr 44px; }
 }
 @media (max-width: 480px) {
-  .block-container { padding-left: 0.5rem; padding-right: 0.5rem; }
-  .hero h1 { font-size: 1.3rem; }
-  .pred-label { font-size: 1.4rem; }
+  .block-container { padding-left: 0.55rem; padding-right: 0.55rem; }
+  .pred-label { font-size: 1.45rem; }
 }
 </style>
 """
@@ -167,51 +156,76 @@ def _inject_css():
 _inject_css()
 
 
-EMOTION_STYLE = {
-    'anger': ('😠', '#e55039'),
-    'contempt': ('😏', '#8854d0'),
-    'disgust': ('🤢', '#20bf6b'),
-    'fear': ('😨', '#3867d6'),
-    'happy': ('😊', '#f7b731'),
-    'sad': ('😢', '#4b7bec'),
-    'surprise': ('😲', '#fa8231'),
+EMOTION_COLORS = {
+    'anger': '#ff7b6e',
+    'contempt': '#c4b5fd',
+    'disgust': '#4ade80',
+    'fear': '#5b8cff',
+    'happy': '#ffd166',
+    'sad': '#7aa7ff',
+    'surprise': '#ff9f6e',
 }
 
+FACE_SVG = (
+    '<svg width="72" height="88" viewBox="0 0 86 104">'
+    '<ellipse cx="43" cy="52" rx="34" ry="44" fill="none" '
+    'stroke="rgba(255,255,255,.45)" stroke-width="1.5" '
+    'stroke-dasharray="3 4"/>'
+    '<g fill="#7ef0d4"><circle cx="28" cy="42" r="2.4"/>'
+    '<circle cx="58" cy="42" r="2.4"/><circle cx="43" cy="58" r="2.4"/>'
+    '<circle cx="30" cy="74" r="2.4"/><circle cx="43" cy="80" r="2.4"/>'
+    '<circle cx="56" cy="74" r="2.4"/><circle cx="20" cy="30" r="2"/>'
+    '<circle cx="66" cy="30" r="2"/><circle cx="43" cy="14" r="2"/></g>'
+    '<path d="M30 74 Q43 84 56 74" fill="none" stroke="#ffd166" '
+    'stroke-width="2.4" stroke-linecap="round"/></svg>'
+)
 
-def render_prediction(label, probs, extra_html=''):
-  """Prediction card: emoji, label, confidence and coloured probability bars."""
-  emoji, color = EMOTION_STYLE.get(label, ('🎭', '#6c5ce7'))
+
+def render_prediction(label, probs, note=''):
+  """Formal glass prediction card with a confidence ring and prob. bars."""
+  color = EMOTION_COLORS.get(label, '#ffffff')
+  circumference = 163.4
+  offset = circumference * (1 - probs[label])
   bars = ''.join(
-      '<div class="prob-row"><span class="prob-name">{} {}</span>'
+      '<div class="prob-row"><span class="prob-name">{}</span>'
       '<div class="prob-track"><div class="prob-fill" '
       'style="width:{:.1f}%;background:{}"></div></div>'
       '<span class="prob-val">{:.1%}</span></div>'.format(
-          EMOTION_STYLE.get(name, ('', '#6c5ce7'))[0],
-          name,
-          value * 100,
-          EMOTION_STYLE.get(name, ('', '#6c5ce7'))[1],
-          value,
+          name, value * 100, EMOTION_COLORS.get(name, '#ffffff'), value
       )
       for name, value in sorted(probs.items(), key=lambda x: x[1], reverse=True)
   )
   st.markdown(
-      '<div class="pred-card">'
-      '<div style="display:flex;align-items:center;gap:1rem">'
-      f'<div class="pred-emoji">{emoji}</div>'
+      '<div class="glass">'
+      '<div class="pred-head"><span class="section-kicker">PREDICTION</span>'
+      '<span class="badge">Face detected</span></div>'
+      '<div class="pred-main">'
+      '<svg width="78" height="78" viewBox="0 0 62 62">'
+      '<circle cx="31" cy="31" r="26" fill="none" '
+      'stroke="rgba(255,255,255,.2)" stroke-width="7"/>'
+      f'<circle cx="31" cy="31" r="26" fill="none" stroke="{color}" '
+      'stroke-width="7" stroke-linecap="round" '
+      f'stroke-dasharray="{circumference}" stroke-dashoffset="{offset:.1f}" '
+      'transform="rotate(-90 31 31)"/>'
+      f'<text x="31" y="36" text-anchor="middle" fill="#ffffff" '
+      f'font-size="14" font-weight="800">{probs[label]:.0%}</text></svg>'
       f'<div><div class="pred-label" style="color:{color}">{label}</div>'
-      f'<div class="pred-conf">Confidence {probs[label]:.1%}{extra_html}</div>'
-      '</div></div>'
-      f'<div style="margin-top:.8rem">{bars}</div></div>',
+      f'<div class="pred-conf">Predicted class probability '
+      f'{probs[label]:.1%}</div></div></div>'
+      f'<div class="prob-list">{bars}</div>'
+      + (f'<div class="pred-note">{note}</div>' if note else '')
+      + '</div>',
       unsafe_allow_html=True,
   )
 
 
-def section(title, subtitle=''):
-  st.markdown(f'<div class="section-title">{title}</div>', unsafe_allow_html=True)
-  if subtitle:
-    st.markdown(
-        f'<div class="section-sub">{subtitle}</div>', unsafe_allow_html=True
-    )
+def section(kicker, title, subtitle=''):
+  st.markdown(
+      f'<div class="section-kicker">{kicker}</div>'
+      f'<div class="section-title">{title}</div>'
+      + (f'<div class="section-sub">{subtitle}</div>' if subtitle else ''),
+      unsafe_allow_html=True,
+  )
 
 
 
@@ -475,27 +489,34 @@ class EmotionVideoProcessor(VideoProcessorBase):
 
 
 st.markdown(
-    '<div class="hero"><h1>🎭 Facial Emotion Recognition</h1>'
-    '<p>Reading facial expressions with handcrafted features and '
-    'multinomial logistic regression — no deep learning.</p>'
-    '<div class="chips"><span class="chip">CK+48 dataset</span>'
+    '<div class="header-rule">'
+    '<div class="eyebrow">UNIVERSITY OF GEZIRA · RESEARCH PROTOTYPE</div>'
+    '<div class="app-title">Facial Emotion Recognition</div>'
+    '<div class="app-sub">Handcrafted features · Multinomial logistic '
+    'regression · No deep learning</div>'
+    '<div class="chips"><span class="chip">CK+48</span>'
     '<span class="chip">2,889 features</span>'
     '<span class="chip">7 expressions</span>'
     '<span class="chip">Subject-independent CV</span></div></div>',
     unsafe_allow_html=True,
 )
-st.sidebar.markdown('## 🎭 Emotion AI')
+st.sidebar.markdown(
+    '<div class="side-brand">'
+    '<svg width="34" height="34" viewBox="0 0 24 24" fill="none">'
+    '<circle cx="12" cy="12" r="8.5" stroke="#7ef0d4" stroke-width="1.6" '
+    'stroke-dasharray="2.5 3"/><circle cx="8.6" cy="10" r="1.3" '
+    'fill="#ffffff"/><circle cx="15.4" cy="10" r="1.3" fill="#ffffff"/>'
+    '<path d="M8.4 14.6 Q12 17 15.6 14.6" stroke="#ffd166" '
+    'stroke-width="1.7" stroke-linecap="round"/></svg>'
+    '<div><div class="side-name">Emotion AI</div>'
+    '<div class="side-sub">FACIAL ANALYSIS</div></div></div>',
+    unsafe_allow_html=True,
+)
 page = st.sidebar.radio(
     'Navigation',
     ['Photo Capture', 'Live Recognition', 'Analytics Dashboard', 'Stored Data'],
-    format_func=lambda name: {
-        'Photo Capture': '📸  Photo Capture',
-        'Live Recognition': '🎥  Live Recognition',
-        'Analytics Dashboard': '📊  Analytics Dashboard',
-        'Stored Data': '🗄️  Stored Data',
-    }[name],
+    label_visibility='collapsed',
 )
-st.sidebar.markdown('---')
 st.sidebar.markdown(
     '<div class="side-note">'
     + turn_status()
@@ -511,7 +532,8 @@ st.sidebar.markdown(
 
 if page == 'Photo Capture':
   section(
-      '📸 Photo capture',
+      'INPUT',
+      'Photo capture',
       'Take a photo or choose one from your gallery. The image is analysed '
       'in memory and is not saved; only the predicted result is stored.',
   )
@@ -523,6 +545,13 @@ if page == 'Photo Capture':
       if source == 'Camera'
       else st.file_uploader('Choose a photo', type=['jpg', 'jpeg', 'png'])
   )
+  if shot is None:
+    st.markdown(
+        '<div class="empty-state">' + FACE_SVG
+        + '<div class="hint">Position your face in the frame, then take '
+        'or upload a photo.</div></div>',
+        unsafe_allow_html=True,
+    )
   if shot is not None:
     data = shot.getvalue()
     result = predict_from_bytes(data)
@@ -530,7 +559,7 @@ if page == 'Photo Capture':
       st.error('Could not read this image.')
     else:
       annotated, label, probs = result
-      col_img, col_pred = st.columns([1.15, 1], gap='medium')
+      col_img, col_pred = st.columns([1.12, 1], gap='medium')
       with col_img:
         st.image(annotated, use_container_width=True)
       with col_pred:
@@ -540,13 +569,16 @@ if page == 'Photo Capture':
               'try again.'
           )
         else:
-          render_prediction(label, probs)
+          render_prediction(
+              label,
+              probs,
+              note='Result saved to the database. The image is not stored.',
+          )
       if label is not None:
         digest = hashlib.md5(data).hexdigest()
         if st.session_state.get('last_photo') != digest:
           log_prediction(f'photo-{state.session_id}', label, probs)
           st.session_state['last_photo'] = digest
-        st.caption('✅ Result saved to the SQL database (image not stored).')
   st.markdown(
       '<div class="footer-note">Predicted facial-expression labels are not '
       'direct measurements of a person’s internal emotional state.</div>',
@@ -554,7 +586,7 @@ if page == 'Photo Capture':
   )
 
 elif page == 'Live Recognition':
-  section('🎥 Live recognition', 'Real-time expression reading from your camera, smoothed over the last 7 frames.')
+  section('LIVE', 'Live recognition', 'Real-time expression reading, smoothed over the last 7 frames.')
   col_video, col_result = st.columns([1.65, 1], gap='medium')
   with col_video:
     webrtc_streamer(
@@ -573,7 +605,7 @@ elif page == 'Live Recognition':
         rtc_configuration=get_rtc_configuration(),
     )
   with col_result:
-    section('Current prediction')
+    section('OUTPUT', 'Current prediction')
     st_autorefresh(interval=1200, key='live_metrics_refresh')
     with state.lock:
       latest = dict(state.latest)
@@ -583,7 +615,9 @@ elif page == 'Live Recognition':
       st.error(latest['error'])
     if latest.get('label') and probs:
       render_prediction(
-          latest['label'], probs, extra_html=f' · {count} frames processed'
+          latest['label'],
+          probs,
+          note=f'{count:,} frames processed in this session.',
       )
     elif latest.get('label'):
       st.metric('Predicted expression', latest['label'].upper())
@@ -591,53 +625,22 @@ elif page == 'Live Recognition':
       st.metric('Frames processed', count)
     else:
       st.markdown(
-          '<div class="empty-state"><div class="big">🎥</div>'
-          'Start the camera and position your face in view.<br>'
-          'Your live prediction will appear here.</div>',
+          '<div class="empty-state">' + FACE_SVG
+          + '<div class="hint">Start the camera and position your face '
+          'in view.<br>Your live prediction will appear here.</div></div>',
           unsafe_allow_html=True,
       )
   st.markdown(
       '<div class="footer-note">Predicted facial-expression labels are not '
-      'direct measurements of a person’s internal emotional state. '
-      'Images are not saved by this app.</div>',
+      'direct measurements of a person’s internal emotional state.</div>',
       unsafe_allow_html=True,
   )
 
 elif page == 'Analytics Dashboard':
-  section('📊 Analytics dashboard', 'Every stored prediction, visualised. Refreshes automatically.')
+  section('ANALYTICS', 'Analytics dashboard', 'Every stored prediction, visualised. Refreshes automatically.')
   st_autorefresh(interval=5000, key='analytics_refresh')
   show_dashboard(read_logs())
 
 else:
-  section('🗄️ Stored data', 'SQL table: emotion_log — newest predictions first.')
-  logs = read_logs()
-  if logs is None or len(logs) == 0:
-    st.markdown(
-        '<div class="empty-state"><div class="big">🗄️</div>'
-        'No predictions stored yet.<br>'
-        'Take a photo or start the live camera to collect data.</div>',
-        unsafe_allow_html=True,
-    )
-  else:
-    m1, m2, m3 = st.columns(3)
-    m1.metric('📝 Total records', f'{len(logs):,}')
-    if 'session_id' in logs.columns:
-      m2.metric('👥 Sessions', f"{logs['session_id'].nunique():,}")
-    if 'dominant_emotion' in logs.columns and len(logs):
-      top_emotion = str(logs['dominant_emotion'].mode().iat[0])
-      m3.metric(
-          '🏆 Most frequent',
-          f"{EMOTION_STYLE.get(top_emotion, ('', ''))[0]} {top_emotion.title()}",
-      )
-    st.dataframe(
-        logs,
-        use_container_width=True,
-        hide_index=True,
-        column_config={
-            'confidence': st.column_config.ProgressColumn(
-                'Confidence', min_value=0.0, max_value=1.0, format='%.1%%'
-            ),
-        }
-        if 'confidence' in logs.columns
-        else None,
-    )
+  section('DATABASE', 'Stored data', 'SQL table: emotion_log — newest predictions first.')
+  st.dataframe(read_logs(), use_container_width=True)
