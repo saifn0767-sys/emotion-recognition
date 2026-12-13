@@ -34,27 +34,33 @@ st.set_page_config(
 
 RESPONSIVE_CSS = """
 <style>
-.stApp { background: #E9E9E9; }
-.block-container { max-width: 1200px; background: #FFFFFF; padding: 2rem 2.5rem 2.5rem 2.5rem; }
-h1, h2, h3 { color: #203E4C; }
-[data-testid="stCaptionContainer"], [data-testid="stCaptionContainer"] p { color: #7E939E; }
-[data-testid="stSidebar"] { background: #FFFFFF; border-right: 1px solid #E3E9EC; }
+.stApp { background: #060D18; }
+.block-container { max-width: 1280px; padding: 2rem 2.5rem 2.5rem 2.5rem; }
+h1, h2, h3 { color: #E6EEF5; }
+[data-testid="stCaptionContainer"], [data-testid="stCaptionContainer"] p { color: #7E97AB; }
+[data-testid="stSidebar"] { background: #050B14; border-right: 1px solid #132238; }
 [data-testid="stSidebar"] [data-testid="stRadio"] label {
-  padding: 0.45rem 0.7rem; border-radius: 8px; width: 100%;
+  padding: 0.45rem 0.7rem; border-radius: 6px; width: 100%; color: #9FB4C4;
 }
 [data-testid="stSidebar"] [data-testid="stRadio"] label:has(input:checked) {
-  background: #5ED6A5; color: #FFFFFF; font-weight: 700;
+  background: rgba(20, 184, 166, 0.13); border-left: 3px solid #14B8A6;
+  color: #2DD4BF; font-weight: 700;
 }
-[data-testid="stSidebar"] [data-testid="stRadio"] label:has(input:checked) p { color: #FFFFFF; }
+[data-testid="stSidebar"] [data-testid="stRadio"] label:has(input:checked) p { color: #2DD4BF; }
 section.main [data-testid="stRadio"] label {
-  padding: 0.45rem 1rem; border: 1.5px solid #00A9E0; border-radius: 8px; color: #0097C2; font-weight: 700;
+  padding: 0.45rem 1rem; border: 1.5px solid #14B8A6; border-radius: 8px; color: #2DD4BF; font-weight: 700;
 }
 section.main [data-testid="stRadio"] label:has(input:checked) {
-  background: #00A9E0; color: #FFFFFF;
+  background: #14B8A6; color: #04211D;
 }
-section.main [data-testid="stRadio"] label:has(input:checked) p { color: #FFFFFF; }
+section.main [data-testid="stRadio"] label:has(input:checked) p { color: #04211D; }
 button, [data-testid="stBaseButton"] { border-radius: 8px !important; }
-[data-testid="stMetricValue"] { color: #203E4C; font-weight: 800; }
+[data-testid="stMetric"] {
+  background: #0A1728; border: 1px solid #1B3049; border-radius: 11px; padding: 0.7rem 0.8rem;
+}
+[data-testid="stMetricLabel"], [data-testid="stMetricLabel"] p { color: #7E97AB; }
+[data-testid="stMetricValue"] { color: #E6EEF5; font-weight: 800; }
+[data-testid="stExpander"] { border: 1px solid #1B3049; border-radius: 11px; background: #0A1728; }
 [data-testid="stImage"] img, video { border-radius: 12px; }
 img, video, canvas { max-width: 100% !important; height: auto !important; }
 [data-testid="stHorizontalBlock"] { flex-wrap: wrap; }
@@ -402,7 +408,7 @@ if page == 'Photo Capture':
                   )
               },
               use_container_width=True,
-              color='#00A9E0',
+              color='#14B8A6',
           )
           digest = hashlib.md5(data).hexdigest()
           if st.session_state.get('last_photo') != digest:
@@ -455,7 +461,7 @@ elif page == 'Live Recognition':
                 )
             },
             use_container_width=True,
-            color='#00A9E0',
+            color='#14B8A6',
         )
     else:
       st.info('Start the camera and position your face in view.')
