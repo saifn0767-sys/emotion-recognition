@@ -62,6 +62,9 @@ button, [data-testid="stBaseButton"] { border-radius: 8px !important; }
 [data-testid="stMetricValue"] { color: #E6EEF5; font-weight: 800; }
 [data-testid="stExpander"] { border: 1px solid #1B3049; border-radius: 11px; background: #0A1728; }
 [data-testid="stImage"] img, video { border-radius: 12px; }
+[data-testid="stDataFrame"] {
+  border: 1px solid #1B3049; border-radius: 11px; background: #0A1728;
+}
 img, video, canvas { max-width: 100% !important; height: auto !important; }
 [data-testid="stHorizontalBlock"] { flex-wrap: wrap; }
 [data-testid="stDataFrame"] { max-width: 100%; overflow-x: auto; }
@@ -477,4 +480,22 @@ elif page == 'Analytics Dashboard':
 
 else:
   st.header('Stored data (SQL table: emotion_log)')
-  st.dataframe(read_logs(), use_container_width=True)
+  logs = read_logs()
+  emotion_colors = {
+      'anger': '#E4572E',
+      'contempt': '#B79CED',
+      'disgust': '#5B8C5A',
+      'fear': '#E0A800',
+      'happy': '#35B57F',
+      'sad': '#4A7FB5',
+      'surprise': '#F08C00',
+  }
+  styled = logs.style
+  if 'dominant_emotion' in logs.columns:
+      styled = styled.map(
+          lambda v: f"color: {emotion_colors.get(str(v).lower(), '#E6EEF5')}",
+          subset=['dominant_emotion'],
+      )
+  if 'confidence' in logs.columns:
+      styled = styled.map(lambda v: 'color: #2DD4BF', subset=['confidence'])
+  st.dataframe(styled, use_container_width=True, hide_index=True)
