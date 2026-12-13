@@ -4,6 +4,43 @@ import matplotlib.pyplot as plt
 
 EMOTIONS = ["anger", "contempt", "disgust", "fear", "happy", "sad", "surprise"]
 
+# Same palette as the app's prediction card (formal glass design, no emoji).
+EMOTION_COLORS = {
+    "anger": "#ff7b6e",
+    "contempt": "#c4b5fd",
+    "disgust": "#4ade80",
+    "fear": "#5b8cff",
+    "happy": "#ffd166",
+    "sad": "#7aa7ff",
+    "surprise": "#ff9f6e",
+}
+
+
+def _html_bars(series, value_format="{:.0f}"):
+    """Coloured horizontal bars matching the app design."""
+    if series.empty:
+        return
+    peak = float(series.max()) or 1.0
+    rows = "".join(
+        '<div style="display:grid;grid-template-columns:88px 1fr 52px;'
+        'align-items:center;gap:.6rem;margin:.42rem 0;font-size:.88rem;'
+        'color:#ffffff">'
+        f'<span style="text-transform:capitalize">{name}</span>'
+        '<div style="background:rgba(255,255,255,.17);border-radius:999px;'
+        'height:10px;overflow:hidden">'
+        f'<div style="width:{float(value) / peak * 100:.1f}%;height:100%;'
+        f'border-radius:999px;background:{EMOTION_COLORS.get(name, "#ffffff")}">'
+        "</div></div>"
+        f'<span style="text-align:right">{value_format.format(value)}</span></div>'
+        for name, value in series.items()
+    )
+    st.markdown(
+        '<div style="background:rgba(255,255,255,.09);'
+        'border:1px solid rgba(255,255,255,.2);border-radius:16px;'
+        f'padding:1rem 1.15rem">{rows}</div>',
+        unsafe_allow_html=True,
+    )
+
 
 def show_dashboard(df):
     """Show the analytics dashboard for logged predictions.
@@ -32,7 +69,7 @@ def show_dashboard(df):
         return
 
     # ---------- Filters ----------
-    with st.expander("Filters", expanded=True):
+    with st.expander("Filters", expanded=True):  # styled by app CSS
         f1, f2, f3 = st.columns(3)
 
         emotions = sorted(df["dominant_emotion"].astype(str).unique().tolist())
@@ -108,14 +145,14 @@ def show_dashboard(df):
 
     # ---------- Distribution ----------
     st.subheader("Expression distribution")
-    st.bar_chart(filtered["dominant_emotion"].value_counts())
+    _html_bars(filtered["dominant_emotion"].value_counts())
 
     # Mean probability per emotion, when the per-emotion columns exist.
     emotion_cols = [c for c in EMOTIONS if c in filtered.columns]
     if emotion_cols:
         st.subheader("Mean probability per expression")
         means = filtered[emotion_cols].mean().sort_values(ascending=False)
-        st.bar_chart(means)
+        _html_bars(means, value_format="{:.1%}")
 
     # ---------- Over time ----------
     timed = filtered.dropna(subset=["captured_at"]).sort_values("captured_at")
@@ -128,32 +165,58 @@ def show_dashboard(df):
             .unstack(fill_value=0)
         )
         if len(daily) > 1:
-            st.area_chart(daily)
+            st.area_chart(daily, color=[EMOTION_COLORS.get(c, "#ffffff") for c in daily.columns])
         else:
-            st.bar_chart(daily)
+            st.bar_chart(daily, color=[EMOTION_COLORS.get(c, "#ffffff") for c in daily.columns])
 
         st.subheader("Mean probability over time (daily)")
         daily_conf = timed.set_index("captured_at")["confidence"].resample("D").mean()
         if len(daily_conf.dropna()) > 1:
-            st.line_chart(daily_conf)
+            st.line_chart(daily_conf, color="#7ef0d4")
         else:
-            st.line_chart(timed.set_index("captured_at")["confidence"])
+            st.line_chart(timed.set_index("captured_at")["confidence"], color="#7ef0d4")
 
     # ---------- Histogram ----------
     st.subheader("Probability histogram")
-    fig, ax = plt.subplots()
-    ax.hist(filtered["confidence"].dropna(), bins=10)
-    ax.axvline(avg, linestyle="--", label=f"Mean {avg:.1%}")
-    ax.set_xlabel("Predicted class probability")
-    ax.set_ylabel("Frequency")
-    ax.legend()
+    fig, ax = plt.subplots(figsize=(8, 3.6))
+    fig.patch.set_alpha(0)
+    ax.set_facecolor("none")
+    ax.hist(
+        filtered["confidence"].dropna(), bins=10,
+        color="#8b7cf0", edgecolor="white", linewidth=0.7, alpha=0.92,
+    )
+    ax.axvline(avg, color="#7ef0d4", linestyle="--", linewidth=1.7,
+               label=f"Mean {avg:.1%}")
+    ax.set_xlabel("Predicted class probability", color="white")
+    ax.set_ylabel("Frequency", color="white")
+    ax.set_xlim(0, 1)
+    ax.tick_params(colors="white")
+    ax.grid(axis="y", color="white", alpha=0.18)
+    ax.set_axisbelow(True)
+    for spine in ax.spines.values():
+        spine.set_color("white")
+        spine.set_alpha(0.35)
+    legend = ax.legend(frameon=False)
+    for text in legend.get_texts():
+        text.set_color("white")
     st.pyplot(fig)
     plt.close(fig)
 
     # ---------- Recent records + export ----------
     st.subheader("Recent records")
     recent = filtered.sort_values("captured_at", ascending=False).head(200)
-    st.dataframe(recent, use_container_width=True)
+    st.dataframe(
+        recent,
+        use_container_width=True,
+        hide_index=True,
+        column_config={
+            "confidence": st.column_config.ProgressColumn(
+                "Confidence", min_value=0.0, max_value=1.0, format="%.1%%"
+            )
+        }
+        if "confidence" in recent.columns
+        else None,
+    )
     st.download_button(
         "Download filtered data (CSV)",
         data=filtered.to_csv(index=False).encode("utf-8"),
