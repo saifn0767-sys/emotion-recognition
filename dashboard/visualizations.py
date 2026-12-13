@@ -4,16 +4,6 @@ import matplotlib.pyplot as plt
 
 EMOTIONS = ["anger", "contempt", "disgust", "fear", "happy", "sad", "surprise"]
 
-EMOTION_COLORS = {
-    "anger": "#E4572E",
-    "contempt": "#8B5CB8",
-    "disgust": "#5B8C5A",
-    "fear": "#E0A800",
-    "happy": "#35B57F",
-    "sad": "#4A7FB5",
-    "surprise": "#F08C00",
-}
-
 
 def show_dashboard(df):
     """Show the analytics dashboard for logged predictions.
@@ -118,20 +108,14 @@ def show_dashboard(df):
 
     # ---------- Distribution ----------
     st.subheader("Expression distribution")
-    distribution = filtered["dominant_emotion"].value_counts().rename_axis(
-        "expression"
-    ).reset_index(name="count")
-    distribution["color"] = distribution["expression"].map(EMOTION_COLORS)
-    st.bar_chart(distribution, x="expression", y="count", color="color")
+    st.bar_chart(filtered["dominant_emotion"].value_counts())
 
     # Mean probability per emotion, when the per-emotion columns exist.
     emotion_cols = [c for c in EMOTIONS if c in filtered.columns]
     if emotion_cols:
         st.subheader("Mean probability per expression")
         means = filtered[emotion_cols].mean().sort_values(ascending=False)
-        means_df = means.rename_axis("expression").reset_index(name="mean probability")
-        means_df["color"] = means_df["expression"].map(EMOTION_COLORS)
-        st.bar_chart(means_df, x="expression", y="mean probability", color="color")
+        st.bar_chart(means)
 
     # ---------- Over time ----------
     timed = filtered.dropna(subset=["captured_at"]).sort_values("captured_at")
@@ -143,38 +127,26 @@ def show_dashboard(df):
             .size()
             .unstack(fill_value=0)
         )
-        daily_colors = [EMOTION_COLORS.get(c, "#14B8A6") for c in daily.columns]
         if len(daily) > 1:
-            st.area_chart(daily, color=daily_colors)
+            st.area_chart(daily)
         else:
-            st.bar_chart(daily, color=daily_colors)
+            st.bar_chart(daily)
 
         st.subheader("Mean probability over time (daily)")
         daily_conf = timed.set_index("captured_at")["confidence"].resample("D").mean()
         if len(daily_conf.dropna()) > 1:
-            st.line_chart(daily_conf, color="#14B8A6")
+            st.line_chart(daily_conf)
         else:
-            st.line_chart(
-                timed.set_index("captured_at")["confidence"], color="#14B8A6"
-            )
+            st.line_chart(timed.set_index("captured_at")["confidence"])
 
     # ---------- Histogram ----------
     st.subheader("Probability histogram")
     fig, ax = plt.subplots()
-    fig.patch.set_facecolor("#0A1728")
-    ax.set_facecolor("#0A1728")
-    ax.hist(filtered["confidence"].dropna(), bins=10, color="#14B8A6")
-    ax.axvline(avg, linestyle="--", color="#F08C00", label=f"Mean {avg:.1%}")
-    ax.set_xlabel("Predicted class probability", color="#9FB4C4")
-    ax.set_ylabel("Frequency", color="#9FB4C4")
-    ax.tick_params(colors="#7E97AB")
-    for spine in ax.spines.values():
-        spine.set_color("#1B3049")
-    legend = ax.legend()
-    for text in legend.get_texts():
-        text.set_color("#E6EEF5")
-    legend.get_frame().set_facecolor("#0A1728")
-    legend.get_frame().set_edgecolor("#1B3049")
+    ax.hist(filtered["confidence"].dropna(), bins=10)
+    ax.axvline(avg, linestyle="--", label=f"Mean {avg:.1%}")
+    ax.set_xlabel("Predicted class probability")
+    ax.set_ylabel("Frequency")
+    ax.legend()
     st.pyplot(fig)
     plt.close(fig)
 
