@@ -34,7 +34,37 @@ st.set_page_config(
 
 RESPONSIVE_CSS = """
 <style>
-.block-container { max-width: 100%; padding-left: 1rem; padding-right: 1rem; }
+.stApp { background: #060D18; }
+.block-container { max-width: 1280px; padding: 2rem 2.5rem 2.5rem 2.5rem; }
+h1, h2, h3 { color: #E6EEF5; }
+[data-testid="stCaptionContainer"], [data-testid="stCaptionContainer"] p { color: #7E97AB; }
+[data-testid="stSidebar"] { background: #050B14; border-right: 1px solid #132238; }
+[data-testid="stSidebar"] [data-testid="stRadio"] label {
+  padding: 0.45rem 0.7rem; border-radius: 6px; width: 100%; color: #9FB4C4;
+}
+[data-testid="stSidebar"] [data-testid="stRadio"] label:has(input:checked) {
+  background: rgba(20, 184, 166, 0.13); border-left: 3px solid #14B8A6;
+  color: #2DD4BF; font-weight: 700;
+}
+[data-testid="stSidebar"] [data-testid="stRadio"] label:has(input:checked) p { color: #2DD4BF; }
+section.main [data-testid="stRadio"] label {
+  padding: 0.45rem 1rem; border: 1.5px solid #14B8A6; border-radius: 8px; color: #2DD4BF; font-weight: 700;
+}
+section.main [data-testid="stRadio"] label:has(input:checked) {
+  background: #14B8A6; color: #04211D;
+}
+section.main [data-testid="stRadio"] label:has(input:checked) p { color: #04211D; }
+button, [data-testid="stBaseButton"] { border-radius: 8px !important; }
+[data-testid="stMetric"] {
+  background: #0A1728; border: 1px solid #1B3049; border-radius: 11px; padding: 0.7rem 0.8rem;
+}
+[data-testid="stMetricLabel"], [data-testid="stMetricLabel"] p { color: #7E97AB; }
+[data-testid="stMetricValue"] { color: #E6EEF5; font-weight: 800; }
+[data-testid="stExpander"] { border: 1px solid #1B3049; border-radius: 11px; background: #0A1728; }
+[data-testid="stImage"] img, video { border-radius: 12px; }
+[data-testid="stDataFrame"] {
+  border: 1px solid #1B3049; border-radius: 11px; background: #0A1728;
+}
 img, video, canvas { max-width: 100% !important; height: auto !important; }
 [data-testid="stHorizontalBlock"] { flex-wrap: wrap; }
 [data-testid="stDataFrame"] { max-width: 100%; overflow-x: auto; }
@@ -362,28 +392,32 @@ if page == 'Photo Capture':
       st.error('Could not read this image.')
     else:
       annotated, label, probs = result
-      st.image(annotated, use_container_width=True)
-      if label is None:
-        st.warning(
-            'No face detected. Face the camera, use good lighting and try again.'
-        )
-      else:
-        st.metric('Predicted expression', label.upper())
-        st.metric('Predicted class probability', f'{probs[label]:.1%}')
-        st.bar_chart(
-            {
-                k: v
-                for k, v in sorted(
-                    probs.items(), key=lambda x: x[1], reverse=True
-                )
-            },
-            use_container_width=True,
-        )
-        digest = hashlib.md5(data).hexdigest()
-        if st.session_state.get('last_photo') != digest:
-          log_prediction(f'photo-{state.session_id}', label, probs)
-          st.session_state['last_photo'] = digest
-        st.caption('Result saved to the SQL database (image not stored).')
+      col_image, col_result = st.columns([1.1, 1], gap='large')
+      with col_image:
+        st.image(annotated, use_container_width=True)
+      with col_result:
+        if label is None:
+          st.warning(
+              'No face detected. Face the camera, use good lighting and try again.'
+          )
+        else:
+          st.metric('Predicted expression', label.upper())
+          st.metric('Predicted class probability', f'{probs[label]:.1%}')
+          st.bar_chart(
+              {
+                  k: v
+                  for k, v in sorted(
+                      probs.items(), key=lambda x: x[1], reverse=True
+                  )
+              },
+              use_container_width=True,
+              color='#14B8A6',
+          )
+          digest = hashlib.md5(data).hexdigest()
+          if st.session_state.get('last_photo') != digest:
+            log_prediction(f'photo-{state.session_id}', label, probs)
+            st.session_state['last_photo'] = digest
+          st.caption('Result saved to the SQL database (image not stored).')
   st.caption(
       'Predicted facial-expression labels are not direct measurements of a'
       ' person’s internal emotional state.'
@@ -391,7 +425,7 @@ if page == 'Photo Capture':
 
 elif page == 'Live Recognition':
   st.markdown('### Live camera')
-  col_video, col_result = st.columns([1.65, 1], gap='medium')
+  col_video, col_result = st.columns([1.65, 1], gap='large')
   with col_video:
     webrtc_streamer(
         key='emotion-live-camera',
@@ -430,6 +464,7 @@ elif page == 'Live Recognition':
                 )
             },
             use_container_width=True,
+            color='#14B8A6',
         )
     else:
       st.info('Start the camera and position your face in view.')
@@ -445,4 +480,22 @@ elif page == 'Analytics Dashboard':
 
 else:
   st.header('Stored data (SQL table: emotion_log)')
-  st.dataframe(read_logs(), use_container_width=True)
+  logs = read_logs()
+  emotion_colors = {
+      'anger': '#E4572E',
+      'contempt': '#B79CED',
+      'disgust': '#5B8C5A',
+      'fear': '#E0A800',
+      'happy': '#35B57F',
+      'sad': '#4A7FB5',
+      'surprise': '#F08C00',
+  }
+  styled = logs.style
+  if 'dominant_emotion' in logs.columns:
+      styled = styled.map(
+          lambda v: f"color: {emotion_colors.get(str(v).lower(), '#E6EEF5')}",
+          subset=['dominant_emotion'],
+      )
+  if 'confidence' in logs.columns:
+      styled = styled.map(lambda v: 'color: #2DD4BF', subset=['confidence'])
+  st.dataframe(styled, use_container_width=True, hide_index=True)
