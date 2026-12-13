@@ -4,6 +4,40 @@ import matplotlib.pyplot as plt
 
 EMOTIONS = ["anger", "contempt", "disgust", "fear", "happy", "sad", "surprise"]
 
+# Same palette as the app's prediction card.
+EMOTION_COLORS = {
+    "anger": "#e55039",
+    "contempt": "#8854d0",
+    "disgust": "#20bf6b",
+    "fear": "#3867d6",
+    "happy": "#f7b731",
+    "sad": "#4b7bec",
+    "surprise": "#fa8231",
+}
+EMOTION_EMOJI = {
+    "anger": "😠", "contempt": "😏", "disgust": "🤢", "fear": "😨",
+    "happy": "😊", "sad": "😢", "surprise": "😲",
+}
+
+
+def _html_bars(series, value_format="{:.0f}"):
+    """Coloured horizontal bars matching the app design."""
+    if series.empty:
+        return
+    peak = float(series.max()) or 1.0
+    rows = "".join(
+        '<div style="display:grid;grid-template-columns:110px 1fr 56px;'
+        'align-items:center;gap:.6rem;margin:.34rem 0;font-size:.92rem">'
+        f'<span style="text-transform:capitalize">{EMOTION_EMOJI.get(name, "")} {name}</span>'
+        '<div style="background:rgba(120,125,160,.18);border-radius:999px;'
+        'height:14px;overflow:hidden">'
+        f'<div style="width:{float(value) / peak * 100:.1f}%;height:100%;'
+        f'border-radius:999px;background:{EMOTION_COLORS.get(name, "#6c5ce7")}"></div></div>'
+        f'<span style="text-align:right;opacity:.75">{value_format.format(value)}</span></div>'
+        for name, value in series.items()
+    )
+    st.markdown(rows, unsafe_allow_html=True)
+
 
 def show_dashboard(df):
     """Show the analytics dashboard for logged predictions.
@@ -14,7 +48,7 @@ def show_dashboard(df):
     dominant_emotion, confidence, plus one column per emotion.
     """
     if df is None or df.empty:
-        st.info("No predictions have been logged yet. Start the camera to collect data.")
+        st.info("📊 No predictions have been logged yet. Start the camera to collect data.")
         return
 
     required = {"dominant_emotion", "confidence", "captured_at"}
@@ -32,7 +66,7 @@ def show_dashboard(df):
         return
 
     # ---------- Filters ----------
-    with st.expander("Filters", expanded=True):
+    with st.expander("🎛️ Filters", expanded=True):
         f1, f2, f3 = st.columns(3)
 
         emotions = sorted(df["dominant_emotion"].astype(str).unique().tolist())
@@ -93,34 +127,34 @@ def show_dashboard(df):
     n_sessions = int(filtered["session_id"].nunique()) if "session_id" in filtered.columns else 0
 
     a, b, c, d = st.columns(4)
-    a.metric("Predictions logged", f"{total:,}")
-    b.metric("Sessions", f"{n_sessions:,}" if n_sessions else "N/A")
-    c.metric("Most frequent expression", top_label)
-    d.metric("Mean predicted probability", f"{avg:.1%}")
+    a.metric("📝 Predictions logged", f"{total:,}")
+    b.metric("👥 Sessions", f"{n_sessions:,}" if n_sessions else "N/A")
+    c.metric("🏆 Most frequent expression", top_label)
+    d.metric("🎯 Mean predicted probability", f"{avg:.1%}")
 
     e, f, g, h = st.columns(4)
-    e.metric("Median probability", f"{median:.1%}")
-    f.metric("Low-confidence (<50%)", f"{low_rate:.1%}")
+    e.metric("📐 Median probability", f"{median:.1%}")
+    f.metric("⚠️ Low-confidence (<50%)", f"{low_rate:.1%}")
     first = filtered["captured_at"].min()
     last = filtered["captured_at"].max()
-    g.metric("First record", first.strftime("%Y-%m-%d") if pd.notna(first) else "N/A")
-    h.metric("Last record", last.strftime("%Y-%m-%d") if pd.notna(last) else "N/A")
+    g.metric("🗓️ First record", first.strftime("%Y-%m-%d") if pd.notna(first) else "N/A")
+    h.metric("🗓️ Last record", last.strftime("%Y-%m-%d") if pd.notna(last) else "N/A")
 
     # ---------- Distribution ----------
-    st.subheader("Expression distribution")
-    st.bar_chart(filtered["dominant_emotion"].value_counts())
+    st.subheader("🎭 Expression distribution")
+    _html_bars(filtered["dominant_emotion"].value_counts())
 
     # Mean probability per emotion, when the per-emotion columns exist.
     emotion_cols = [c for c in EMOTIONS if c in filtered.columns]
     if emotion_cols:
-        st.subheader("Mean probability per expression")
+        st.subheader("📈 Mean probability per expression")
         means = filtered[emotion_cols].mean().sort_values(ascending=False)
-        st.bar_chart(means)
+        _html_bars(means, value_format="{:.1%}")
 
     # ---------- Over time ----------
     timed = filtered.dropna(subset=["captured_at"]).sort_values("captured_at")
     if not timed.empty:
-        st.subheader("Predictions over time (per expression, daily)")
+        st.subheader("🗓️ Predictions over time (per expression, daily)")
         daily = (
             timed.assign(date=timed["captured_at"].dt.date)
             .groupby(["date", "dominant_emotion"])
@@ -132,7 +166,7 @@ def show_dashboard(df):
         else:
             st.bar_chart(daily)
 
-        st.subheader("Mean probability over time (daily)")
+        st.subheader("🎯 Mean probability over time (daily)")
         daily_conf = timed.set_index("captured_at")["confidence"].resample("D").mean()
         if len(daily_conf.dropna()) > 1:
             st.line_chart(daily_conf)
@@ -140,22 +174,44 @@ def show_dashboard(df):
             st.line_chart(timed.set_index("captured_at")["confidence"])
 
     # ---------- Histogram ----------
-    st.subheader("Probability histogram")
-    fig, ax = plt.subplots()
-    ax.hist(filtered["confidence"].dropna(), bins=10)
-    ax.axvline(avg, linestyle="--", label=f"Mean {avg:.1%}")
+    st.subheader("📊 Probability histogram")
+    fig, ax = plt.subplots(figsize=(8, 3.6))
+    fig.patch.set_alpha(0)
+    ax.set_facecolor("none")
+    ax.hist(
+        filtered["confidence"].dropna(), bins=10,
+        color="#6c5ce7", edgecolor="white", linewidth=0.8, alpha=0.88,
+    )
+    ax.axvline(avg, color="#00b8a9", linestyle="--", linewidth=1.6,
+               label=f"Mean {avg:.1%}")
     ax.set_xlabel("Predicted class probability")
     ax.set_ylabel("Frequency")
-    ax.legend()
+    ax.set_xlim(0, 1)
+    ax.grid(axis="y", alpha=0.25)
+    ax.set_axisbelow(True)
+    for spine in ("top", "right"):
+        ax.spines[spine].set_visible(False)
+    ax.legend(frameon=False)
     st.pyplot(fig)
     plt.close(fig)
 
     # ---------- Recent records + export ----------
-    st.subheader("Recent records")
+    st.subheader("🕘 Recent records")
     recent = filtered.sort_values("captured_at", ascending=False).head(200)
-    st.dataframe(recent, use_container_width=True)
+    st.dataframe(
+        recent,
+        use_container_width=True,
+        hide_index=True,
+        column_config={
+            "confidence": st.column_config.ProgressColumn(
+                "Confidence", min_value=0.0, max_value=1.0, format="%.1%%"
+            )
+        }
+        if "confidence" in recent.columns
+        else None,
+    )
     st.download_button(
-        "Download filtered data (CSV)",
+        "⬇️ Download filtered data (CSV)",
         data=filtered.to_csv(index=False).encode("utf-8"),
         file_name="emotion_predictions.csv",
         mime="text/csv",

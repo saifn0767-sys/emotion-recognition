@@ -110,6 +110,37 @@ img, video, canvas { max-width: 100% !important; height: auto !important;
 .footer-note { color: var(--muted); font-size: .85rem; text-align: center;
   margin-top: 1.4rem; }
 
+
+/* --- High-quality polish --- */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap');
+html, body, [class*="css"] { font-family: 'Inter', system-ui, sans-serif; }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(8px); }
+                    to { opacity: 1; transform: none; } }
+@keyframes heroShift { 0% { background-position: 0% 50%; }
+                       50% { background-position: 100% 50%; }
+                       100% { background-position: 0% 50%; } }
+.hero { background-size: 180% 180%; animation: heroShift 14s ease infinite, fadeUp .5s ease both; }
+.pred-card, [data-testid="stMetric"] { animation: fadeUp .45s ease both;
+  transition: transform .18s ease, box-shadow .18s ease; }
+.pred-card:hover, [data-testid="stMetric"]:hover { transform: translateY(-2px);
+  box-shadow: 0 14px 30px rgba(72, 52, 212, .14); }
+.prob-fill { transition: width .5s ease; }
+[data-testid="stExpander"] { border: 1px solid var(--border) !important;
+  border-radius: 16px !important; background: var(--card); }
+[data-testid="stExpander"] summary { font-weight: 700; }
+.stDownloadButton > button { background: linear-gradient(120deg, #6c5ce7, #00b8a9);
+  color: #fff !important; border: none; padding: .55rem 1.2rem;
+  box-shadow: 0 8px 20px rgba(72, 52, 212, .25); }
+.stDownloadButton > button:hover { filter: brightness(1.07); }
+[data-testid="stSlider"] [role="slider"] { background: var(--brand) !important; }
+h2, h3 { letter-spacing: .1px; }
+.empty-state { border: 1.5px dashed var(--border); border-radius: 18px;
+  padding: 1.6rem 1.2rem; text-align: center; color: var(--muted);
+  background: var(--card); animation: fadeUp .45s ease both; }
+.empty-state .big { font-size: 2.2rem; margin-bottom: .4rem; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: rgba(108,92,231,.35); border-radius: 999px; }
+
 @media (max-width: 768px) {
   .block-container { padding: 0.75rem 0.75rem 2rem 0.75rem; }
   .hero { padding: 1.15rem 1.1rem 1rem; border-radius: 18px; }
@@ -559,7 +590,12 @@ elif page == 'Live Recognition':
       st.metric('Predicted class probability', f"{latest['confidence']:.1%}")
       st.metric('Frames processed', count)
     else:
-      st.info('▶️ Start the camera and position your face in view.')
+      st.markdown(
+          '<div class="empty-state"><div class="big">🎥</div>'
+          'Start the camera and position your face in view.<br>'
+          'Your live prediction will appear here.</div>',
+          unsafe_allow_html=True,
+      )
   st.markdown(
       '<div class="footer-note">Predicted facial-expression labels are not '
       'direct measurements of a person’s internal emotional state. '
@@ -574,4 +610,34 @@ elif page == 'Analytics Dashboard':
 
 else:
   section('🗄️ Stored data', 'SQL table: emotion_log — newest predictions first.')
-  st.dataframe(read_logs(), use_container_width=True)
+  logs = read_logs()
+  if logs is None or len(logs) == 0:
+    st.markdown(
+        '<div class="empty-state"><div class="big">🗄️</div>'
+        'No predictions stored yet.<br>'
+        'Take a photo or start the live camera to collect data.</div>',
+        unsafe_allow_html=True,
+    )
+  else:
+    m1, m2, m3 = st.columns(3)
+    m1.metric('📝 Total records', f'{len(logs):,}')
+    if 'session_id' in logs.columns:
+      m2.metric('👥 Sessions', f"{logs['session_id'].nunique():,}")
+    if 'dominant_emotion' in logs.columns and len(logs):
+      top_emotion = str(logs['dominant_emotion'].mode().iat[0])
+      m3.metric(
+          '🏆 Most frequent',
+          f"{EMOTION_STYLE.get(top_emotion, ('', ''))[0]} {top_emotion.title()}",
+      )
+    st.dataframe(
+        logs,
+        use_container_width=True,
+        hide_index=True,
+        column_config={
+            'confidence': st.column_config.ProgressColumn(
+                'Confidence', min_value=0.0, max_value=1.0, format='%.1%%'
+            ),
+        }
+        if 'confidence' in logs.columns
+        else None,
+    )
