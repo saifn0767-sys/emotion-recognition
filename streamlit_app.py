@@ -125,6 +125,13 @@ label, .stRadio label, .stSelectbox label { color: #ffffff !important; }
 .side-sub { font-size: .62rem; letter-spacing: 1.6px; opacity: .72; }
 .side-note { border-top: 1px solid rgba(255,255,255,.16); padding-top: .8rem;
   font-size: .72rem; opacity: .72; line-height: 1.8; }
+.video-frame iframe { border: 1px solid rgba(255,255,255,.2);
+  border-radius: 17px; background: rgba(8,6,28,.55); }
+.status-bar { display: flex; justify-content: space-between; gap: 1rem;
+  flex-wrap: wrap; background: rgba(255,255,255,.09);
+  border: 1px solid rgba(255,255,255,.2); border-radius: 13px;
+  padding: .65rem 1rem; font-size: .78rem; margin-top: .7rem; }
+.status-bar .live-dot { color: #ff8a80; font-weight: 800; }
 .footer-note { text-align: center; font-size: .78rem; opacity: .66;
   margin-top: 1.3rem; }
 ::-webkit-scrollbar { width: 10px; height: 10px; }
@@ -587,8 +594,9 @@ if page == 'Photo Capture':
 
 elif page == 'Live Recognition':
   section('LIVE', 'Live recognition', 'Real-time expression reading, smoothed over the last 7 frames.')
-  col_video, col_result = st.columns([1.65, 1], gap='medium')
+  col_video, col_result = st.columns([1.35, 1], gap='medium')
   with col_video:
+    st.markdown('<div class="video-frame">', unsafe_allow_html=True)
     webrtc_streamer(
         key='emotion-live-camera',
         mode=WebRtcMode.SENDRECV,
@@ -604,6 +612,14 @@ elif page == 'Live Recognition':
         async_processing=True,
         rtc_configuration=get_rtc_configuration(),
     )
+    st.markdown(
+        '</div><div class="status-bar">'
+        '<span><span class="live-dot">●</span> Live camera</span>'
+        '<span>480 × 360 · 12 fps</span>'
+        '<span>Logged once every two seconds</span></div>'
+        '<div class="pred-note">Images are not saved by this app.</div>',
+        unsafe_allow_html=True,
+    )
   with col_result:
     section('OUTPUT', 'Current prediction')
     st_autorefresh(interval=1200, key='live_metrics_refresh')
@@ -617,7 +633,8 @@ elif page == 'Live Recognition':
       render_prediction(
           latest['label'],
           probs,
-          note=f'{count:,} frames processed in this session.',
+          note=f'Smoothed over the last 7 frames · {count:,} frames '
+          'processed in this session.',
       )
     elif latest.get('label'):
       st.metric('Predicted expression', latest['label'].upper())
