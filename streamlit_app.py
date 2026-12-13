@@ -659,5 +659,39 @@ elif page == 'Analytics Dashboard':
   show_dashboard(read_logs())
 
 else:
-  section('DATABASE', 'Stored data', 'SQL table: emotion_log — newest predictions first.')
-  st.dataframe(read_logs(), use_container_width=True)
+  section(
+      'DATABASE',
+      'Stored data',
+      'SQL table: emotion_log — newest predictions first. Each record '
+      'also stores the probabilities of all seven expressions.',
+  )
+  logs = read_logs()
+  if logs is None or len(logs) == 0:
+    st.markdown(
+        '<div class="empty-state">' + FACE_SVG
+        + '<div class="hint">No predictions stored yet.<br>'
+        'Take a photo or start the live camera to collect data.</div></div>',
+        unsafe_allow_html=True,
+    )
+  else:
+    m1, m2, m3 = st.columns(3)
+    m1.metric('Total records', f'{len(logs):,}')
+    if 'session_id' in logs.columns:
+      m2.metric('Sessions', f"{logs['session_id'].nunique():,}")
+    if 'dominant_emotion' in logs.columns:
+      m3.metric(
+          'Most frequent',
+          str(logs['dominant_emotion'].mode().iat[0]).title(),
+      )
+    st.dataframe(
+        logs,
+        use_container_width=True,
+        hide_index=True,
+        column_config={
+            'confidence': st.column_config.ProgressColumn(
+                'Confidence', min_value=0.0, max_value=1.0, format='%.1%%'
+            ),
+        }
+        if 'confidence' in logs.columns
+        else None,
+    )
