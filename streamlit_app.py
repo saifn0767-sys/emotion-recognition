@@ -29,37 +29,159 @@ PREDICTOR_FILE = ROOT / 'shape_predictor_68_face_landmarks.dat'
 
 
 st.set_page_config(
-    page_title='Facial Emotion System', page_icon='./CK+48/happy/S056_004_00000020.png', layout='wide'
+    page_title='Facial Emotion Recognition', page_icon='🎭', layout='wide',
+    initial_sidebar_state='expanded'
 )
 
-RESPONSIVE_CSS = """
+APP_CSS = """
 <style>
-.block-container { max-width: 100%; padding-left: 1rem; padding-right: 1rem; }
-img, video, canvas { max-width: 100% !important; height: auto !important; }
+:root {
+  --brand: #6c5ce7;
+  --brand-2: #00b8a9;
+  --ink: #1e2433;
+  --muted: #6b7280;
+  --card: rgba(255, 255, 255, 0.72);
+  --border: rgba(108, 92, 231, 0.16);
+}
+@media (prefers-color-scheme: dark) {
+  :root { --ink: #eef0ff; --muted: #a7adc4; --card: rgba(30, 34, 54, 0.72);
+          --border: rgba(150, 140, 255, 0.25); }
+}
+.stApp {
+  background:
+    radial-gradient(900px 420px at 85% -10%, rgba(108,92,231,.20), transparent 60%),
+    radial-gradient(800px 400px at -10% 10%, rgba(0,184,169,.16), transparent 55%);
+}
+.block-container { max-width: 1180px; padding-top: 1.2rem; }
+img, video, canvas { max-width: 100% !important; height: auto !important;
+                     border-radius: 16px; }
 [data-testid="stHorizontalBlock"] { flex-wrap: wrap; }
-[data-testid="stDataFrame"] { max-width: 100%; overflow-x: auto; }
+[data-testid="stDataFrame"] { max-width: 100%; overflow-x: auto;
+  border: 1px solid var(--border); border-radius: 14px; }
+
+/* Hero header */
+.hero {
+  background: linear-gradient(120deg, #6c5ce7 0%, #4834d4 55%, #00b8a9 130%);
+  color: #fff; border-radius: 22px; padding: 1.6rem 1.8rem 1.35rem;
+  box-shadow: 0 14px 34px rgba(72, 52, 212, .28); margin-bottom: 1.1rem;
+}
+.hero h1 { margin: 0; font-size: 2rem; line-height: 1.2; letter-spacing: .2px; }
+.hero p { margin: .45rem 0 0; opacity: .92; font-size: .98rem; }
+.hero .chips { margin-top: .85rem; display: flex; flex-wrap: wrap; gap: .45rem; }
+.hero .chip { background: rgba(255,255,255,.18); border: 1px solid rgba(255,255,255,.35);
+  padding: .22rem .7rem; border-radius: 999px; font-size: .8rem; }
+
+/* Section titles */
+.section-title { font-size: 1.35rem; font-weight: 700; color: var(--ink);
+  margin: .4rem 0 .2rem; }
+.section-sub { color: var(--muted); font-size: .92rem; margin-bottom: .8rem; }
+
+/* Prediction card + probability bars */
+.pred-card { background: var(--card); border: 1px solid var(--border);
+  border-radius: 18px; padding: 1.1rem 1.2rem; backdrop-filter: blur(6px);
+  box-shadow: 0 8px 24px rgba(30, 36, 51, .07); margin-bottom: .9rem; }
+.pred-emoji { font-size: 2.6rem; line-height: 1; }
+.pred-label { font-size: 1.7rem; font-weight: 800; color: var(--ink);
+  text-transform: capitalize; }
+.pred-conf { color: var(--muted); font-size: .95rem; }
+.prob-row { display: grid; grid-template-columns: 92px 1fr 52px; align-items: center;
+  gap: .6rem; margin: .34rem 0; font-size: .9rem; color: var(--ink); }
+.prob-name { text-transform: capitalize; }
+.prob-track { background: rgba(120, 125, 160, .18); border-radius: 999px;
+  height: 12px; overflow: hidden; }
+.prob-fill { height: 100%; border-radius: 999px; }
+.prob-val { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
+
+/* Metrics, buttons, inputs */
+[data-testid="stMetric"] { background: var(--card); border: 1px solid var(--border);
+  border-radius: 16px; padding: .85rem 1rem; }
+[data-testid="stMetricValue"] { font-weight: 800; }
+.stButton > button, [data-testid="stBaseButton"] {
+  border-radius: 12px; font-weight: 600; }
+[data-testid="stFileUploader"], [data-testid="stCameraInput"] {
+  border: 1.5px dashed var(--border); border-radius: 16px; padding: .4rem; }
+
+/* Sidebar */
+[data-testid="stSidebar"] { border-right: 1px solid var(--border); }
+[data-testid="stSidebar"] [data-testid="stRadio"] label {
+  border: 1px solid var(--border); border-radius: 12px;
+  padding: .45rem .7rem; margin-bottom: .4rem; background: var(--card); }
+.side-note { color: var(--muted); font-size: .82rem; line-height: 1.5; }
+.footer-note { color: var(--muted); font-size: .85rem; text-align: center;
+  margin-top: 1.4rem; }
+
 @media (max-width: 768px) {
   .block-container { padding: 0.75rem 0.75rem 2rem 0.75rem; }
-  h1 { font-size: 1.6rem !important; line-height: 1.25 !important; }
-  h2, h3 { font-size: 1.25rem !important; }
+  .hero { padding: 1.15rem 1.1rem 1rem; border-radius: 18px; }
+  .hero h1 { font-size: 1.45rem; }
   [data-testid="stHorizontalBlock"] > div { flex: 1 1 100% !important; min-width: 0 !important; }
   button, [data-testid="stBaseButton"] { width: 100%; min-height: 44px; }
   [data-testid="stMetric"] { min-width: 0; }
   [data-testid="stRadio"] label { min-height: 44px; }
+  .prob-row { grid-template-columns: 78px 1fr 48px; }
 }
 @media (max-width: 480px) {
   .block-container { padding-left: 0.5rem; padding-right: 0.5rem; }
-  h1 { font-size: 1.4rem !important; }
+  .hero h1 { font-size: 1.3rem; }
+  .pred-label { font-size: 1.4rem; }
 }
 </style>
 """
 
 
-def _inject_responsive_css():
-  st.markdown(RESPONSIVE_CSS, unsafe_allow_html=True)
+def _inject_css():
+  st.markdown(APP_CSS, unsafe_allow_html=True)
 
 
-_inject_responsive_css()
+_inject_css()
+
+
+EMOTION_STYLE = {
+    'anger': ('😠', '#e55039'),
+    'contempt': ('😏', '#8854d0'),
+    'disgust': ('🤢', '#20bf6b'),
+    'fear': ('😨', '#3867d6'),
+    'happy': ('😊', '#f7b731'),
+    'sad': ('😢', '#4b7bec'),
+    'surprise': ('😲', '#fa8231'),
+}
+
+
+def render_prediction(label, probs, extra_html=''):
+  """Prediction card: emoji, label, confidence and coloured probability bars."""
+  emoji, color = EMOTION_STYLE.get(label, ('🎭', '#6c5ce7'))
+  bars = ''.join(
+      '<div class="prob-row"><span class="prob-name">{} {}</span>'
+      '<div class="prob-track"><div class="prob-fill" '
+      'style="width:{:.1f}%;background:{}"></div></div>'
+      '<span class="prob-val">{:.1%}</span></div>'.format(
+          EMOTION_STYLE.get(name, ('', '#6c5ce7'))[0],
+          name,
+          value * 100,
+          EMOTION_STYLE.get(name, ('', '#6c5ce7'))[1],
+          value,
+      )
+      for name, value in sorted(probs.items(), key=lambda x: x[1], reverse=True)
+  )
+  st.markdown(
+      '<div class="pred-card">'
+      '<div style="display:flex;align-items:center;gap:1rem">'
+      f'<div class="pred-emoji">{emoji}</div>'
+      f'<div><div class="pred-label" style="color:{color}">{label}</div>'
+      f'<div class="pred-conf">Confidence {probs[label]:.1%}{extra_html}</div>'
+      '</div></div>'
+      f'<div style="margin-top:.8rem">{bars}</div></div>',
+      unsafe_allow_html=True,
+  )
+
+
+def section(title, subtitle=''):
+  st.markdown(f'<div class="section-title">{title}</div>', unsafe_allow_html=True)
+  if subtitle:
+    st.markdown(
+        f'<div class="section-sub">{subtitle}</div>', unsafe_allow_html=True
+    )
+
 
 
 def _secret(key):
@@ -321,31 +443,46 @@ class EmotionVideoProcessor(VideoProcessorBase):
     return frame.from_ndarray(display, format='bgr24')
 
 
-st.title('Facial Emotion Recognition System')
-st.caption(
-    'CK+ facial-expression classifier • Handcrafted features • Multinomial'
-    ' Logistic Regression • No deep learning'
+st.markdown(
+    '<div class="hero"><h1>🎭 Facial Emotion Recognition</h1>'
+    '<p>Reading facial expressions with handcrafted features and '
+    'multinomial logistic regression — no deep learning.</p>'
+    '<div class="chips"><span class="chip">CK+48 dataset</span>'
+    '<span class="chip">2,889 features</span>'
+    '<span class="chip">7 expressions</span>'
+    '<span class="chip">Subject-independent CV</span></div></div>',
+    unsafe_allow_html=True,
 )
+st.sidebar.markdown('## 🎭 Emotion AI')
 page = st.sidebar.radio(
     'Navigation',
     ['Photo Capture', 'Live Recognition', 'Analytics Dashboard', 'Stored Data'],
+    format_func=lambda name: {
+        'Photo Capture': '📸  Photo Capture',
+        'Live Recognition': '🎥  Live Recognition',
+        'Analytics Dashboard': '📊  Analytics Dashboard',
+        'Stored Data': '🗄️  Stored Data',
+    }[name],
 )
-st.sidebar.caption(turn_status())
-st.sidebar.caption(
-    'Storage: '
+st.sidebar.markdown('---')
+st.sidebar.markdown(
+    '<div class="side-note">'
+    + turn_status()
+    + '<br>Storage: '
     + (
         'cloud SQL database'
         if is_cloud()
         else 'local SQLite (set DATABASE_URL for cloud)'
     )
+    + '</div>',
+    unsafe_allow_html=True,
 )
 
 if page == 'Photo Capture':
-  st.markdown('### Photo capture')
-  st.caption(
-      'Take a photo or choose one from your gallery. The image is analysed in'
-      ' memory and is not saved; only the predicted result is stored in the'
-      ' database.'
+  section(
+      '📸 Photo capture',
+      'Take a photo or choose one from your gallery. The image is analysed '
+      'in memory and is not saved; only the predicted result is stored.',
   )
   source = st.radio(
       'Source', ['Camera', 'Upload from gallery'], horizontal=True
@@ -362,35 +499,31 @@ if page == 'Photo Capture':
       st.error('Could not read this image.')
     else:
       annotated, label, probs = result
-      st.image(annotated, use_container_width=True)
-      if label is None:
-        st.warning(
-            'No face detected. Face the camera, use good lighting and try again.'
-        )
-      else:
-        st.metric('Predicted expression', label.upper())
-        st.metric('Predicted class probability', f'{probs[label]:.1%}')
-        st.bar_chart(
-            {
-                k: v
-                for k, v in sorted(
-                    probs.items(), key=lambda x: x[1], reverse=True
-                )
-            },
-            use_container_width=True,
-        )
+      col_img, col_pred = st.columns([1.15, 1], gap='medium')
+      with col_img:
+        st.image(annotated, use_container_width=True)
+      with col_pred:
+        if label is None:
+          st.warning(
+              'No face detected. Face the camera, use good lighting and '
+              'try again.'
+          )
+        else:
+          render_prediction(label, probs)
+      if label is not None:
         digest = hashlib.md5(data).hexdigest()
         if st.session_state.get('last_photo') != digest:
           log_prediction(f'photo-{state.session_id}', label, probs)
           st.session_state['last_photo'] = digest
-        st.caption('Result saved to the SQL database (image not stored).')
-  st.caption(
-      'Predicted facial-expression labels are not direct measurements of a'
-      ' person’s internal emotional state.'
+        st.caption('✅ Result saved to the SQL database (image not stored).')
+  st.markdown(
+      '<div class="footer-note">Predicted facial-expression labels are not '
+      'direct measurements of a person’s internal emotional state.</div>',
+      unsafe_allow_html=True,
   )
 
 elif page == 'Live Recognition':
-  st.markdown('### Live camera')
+  section('🎥 Live recognition', 'Real-time expression reading from your camera, smoothed over the last 7 frames.')
   col_video, col_result = st.columns([1.65, 1], gap='medium')
   with col_video:
     webrtc_streamer(
@@ -409,7 +542,7 @@ elif page == 'Live Recognition':
         rtc_configuration=get_rtc_configuration(),
     )
   with col_result:
-    st.markdown('### Current prediction')
+    section('Current prediction')
     st_autorefresh(interval=1200, key='live_metrics_refresh')
     with state.lock:
       latest = dict(state.latest)
@@ -417,32 +550,28 @@ elif page == 'Live Recognition':
       count = state.prediction_count
     if latest.get('error'):
       st.error(latest['error'])
-    if latest.get('label'):
+    if latest.get('label') and probs:
+      render_prediction(
+          latest['label'], probs, extra_html=f' · {count} frames processed'
+      )
+    elif latest.get('label'):
       st.metric('Predicted expression', latest['label'].upper())
-      st.metric("Predicted class probability", f"{latest['confidence']:.1%}")
+      st.metric('Predicted class probability', f"{latest['confidence']:.1%}")
       st.metric('Frames processed', count)
-      if probs:
-        st.bar_chart(
-            {
-                k: v
-                for k, v in sorted(
-                    probs.items(), key=lambda x: x[1], reverse=True
-                )
-            },
-            use_container_width=True,
-        )
     else:
-      st.info('Start the camera and position your face in view.')
-  st.caption(
-      'Predicted facial-expression labels are not direct measurements of a'
-      ' person’s internal emotional state. Images are not saved by this app.'
+      st.info('▶️ Start the camera and position your face in view.')
+  st.markdown(
+      '<div class="footer-note">Predicted facial-expression labels are not '
+      'direct measurements of a person’s internal emotional state. '
+      'Images are not saved by this app.</div>',
+      unsafe_allow_html=True,
   )
 
 elif page == 'Analytics Dashboard':
-  st.header('Analytics Dashboard')
+  section('📊 Analytics dashboard', 'Every stored prediction, visualised. Refreshes automatically.')
   st_autorefresh(interval=5000, key='analytics_refresh')
   show_dashboard(read_logs())
 
 else:
-  st.header('Stored data (SQL table: emotion_log)')
+  section('🗄️ Stored data', 'SQL table: emotion_log — newest predictions first.')
   st.dataframe(read_logs(), use_container_width=True)
