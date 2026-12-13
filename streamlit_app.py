@@ -55,7 +55,7 @@ section.main [data-testid="stRadio"] label:has(input:checked) {
 section.main [data-testid="stRadio"] label:has(input:checked) p { color: #FFFFFF; }
 button, [data-testid="stBaseButton"] { border-radius: 8px !important; }
 [data-testid="stMetricValue"] { color: #203E4C; font-weight: 800; }
-[data-testid="stImage"] img { border-radius: 12px; }
+[data-testid="stImage"] img, video { border-radius: 12px; }
 img, video, canvas { max-width: 100% !important; height: auto !important; }
 [data-testid="stHorizontalBlock"] { flex-wrap: wrap; }
 [data-testid="stDataFrame"] { max-width: 100%; overflow-x: auto; }
@@ -416,7 +416,7 @@ if page == 'Photo Capture':
 
 elif page == 'Live Recognition':
   st.markdown('### Live camera')
-  col_video, col_result = st.columns([1.65, 1], gap='medium')
+  col_video, col_result = st.columns([1.65, 1], gap='large')
   with col_video:
     webrtc_streamer(
         key='emotion-live-camera',
@@ -455,6 +455,7 @@ elif page == 'Live Recognition':
                 )
             },
             use_container_width=True,
+            color='#00A9E0',
         )
     else:
       st.info('Start the camera and position your face in view.')
